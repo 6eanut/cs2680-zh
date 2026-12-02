@@ -1,0 +1,427 @@
+{
+  "sourceUrl": "https://cs2680.com/",
+  "checkedAt": "2026-12-01",
+  "overview": {
+    "title": "现代 AI 系统：智能体与系统优化",
+    "subtitle": "CS2680 · Harvard · 2026 秋季",
+    "summary": "围绕同一个智能体系统，从使用、构建与评测智能体，逐步深入模型推理服务。前半程理解工具、上下文、记忆与协作；后半程研究 GPU、批处理、KV 缓存、量化与调度。学习时始终追问：成功率、时间和成本分别发生了什么变化？",
+    "prerequisites": [
+      "具备 CS61 相当的计算机系统基础，并至少学习过一门研究生层次的系统课程。",
+      "能够使用 Python、Shell，熟悉 PyTorch；理解并发、虚拟内存、缓存、吞吐量与延迟等概念。",
+      "不要求预先掌握 CUDA；本地自学可以先从 CPU 上的工具循环和小型评测开始。"
+    ],
+    "format": [
+      "课程分为智能体设计、LLM 与智能体系统两部分，含讲授、论文讨论、作业分享和嘉宾报告。",
+      "五次个人作业循序推进；另有个人期末项目。课程没有期中或期末考试。",
+      "官方上课时间为周一、周三 11:15–12:30，地点 SEC LL2.229；自学可按章节顺序进行。",
+      "本地内容是中文课程整理和补充自学导读。讲义 PDF、论文与官网详细要求保留原文链接；未把所有 PDF 逐页翻译。"
+    ],
+    "grading": [
+      {
+        "label": "作业 1 · Mads-Lens",
+        "weight": 10
+      },
+      {
+        "label": "作业 2 · Mads-Loop",
+        "weight": 10
+      },
+      {
+        "label": "作业 3 · Mads-Opt",
+        "weight": 20
+      },
+      {
+        "label": "作业 4 · Mads-Serve",
+        "weight": 20
+      },
+      {
+        "label": "作业 5 · Mads-Stack",
+        "weight": 10
+      },
+      {
+        "label": "期末项目",
+        "weight": 20
+      },
+      {
+        "label": "课堂参与",
+        "weight": 10
+      }
+    ]
+  },
+  "assignments": [
+    {
+      "id": "assignment-1",
+      "number": 1,
+      "name": "Mads-Lens",
+      "title": "观察智能体如何工作",
+      "weight": 10,
+      "release": "2026-09-02",
+      "due": "2026-09-20",
+      "effort": "官方估计 4–6 小时",
+      "summary": "用 Claude Code 开发一个驱动 Claude Code 的网页界面，让用户看见请求、工具调用、结果、子智能体与每次运行的成本。重点是把真实运行过程呈现清楚。",
+      "steps": [
+        "先在练习目录运行 headless 模式，阅读流式 JSON 事件，保存一份真实轨迹作为前端调试输入。",
+        "通过本地服务转发事件；用户能提交提示词、观察实时文本与工具调用，并展开工具结果。",
+        "区分工具和整次运行的进行中、成功、失败状态；支持同一会话的后续提问。",
+        "显示美元成本、墙钟时间和轮数；用可折叠的树形结构呈现子智能体归属。",
+        "用真实任务检查七项功能，包括失败运行与产生子智能体的运行；记录亲眼观察到的现象。"
+      ],
+      "deliverables": [
+        "assignment1/ 下的代码与启动说明，放入全课程共用的私有仓库。",
+        "本人撰写的 writeup.md 或 writeup.pdf：做了什么、三项具体观察、希望改变 Claude Code 的一件事。",
+        "上传 Canvas 的 2–3 分钟演示视频，展示七项必需功能。",
+        "按官网隐私检查与打包说明提交 Claude Code 会话记录。"
+      ],
+      "selfStudy": "补充自学建议：没有课程 Claude Code 账号时，可以先用自己合法可用的工具或自制示例事件学习轨迹可视化。示例事件只能用作界面练习，需明确标注；不能当作真实运行结果。",
+      "source": "https://cs2680.com/assignments/assignment1.html",
+      "resources": [
+        {
+          "label": "Claude Code 环境与会话归档",
+          "url": "https://cs2680.com/computing/claude-code.html"
+        },
+        {
+          "label": "作业完整要求",
+          "url": "https://cs2680.com/assignments/assignment1.html"
+        }
+      ]
+    },
+    {
+      "id": "assignment-2",
+      "number": 2,
+      "name": "Mads-Loop",
+      "title": "亲手构建智能体循环",
+      "weight": 10,
+      "release": "2026-09-21",
+      "due": "2026-10-04",
+      "effort": "官方估计 10–12 小时",
+      "summary": "构建 madsLoop 编程智能体 harness，在模型外实现工具执行、对话状态、日志和终止机制，并通过 SWE-bench Pro 格式的任务评测补丁。具体作业页要求评测使用 qwen3.6-35b-a3b。",
+      "steps": [
+        "阅读 starter 的命令行接口与 JSONL 日志契约；保证 run_task.sh 能运行智能体并生成可评测补丁。",
+        "实现模型请求、工具参数解析、工具结果回传与继续推理的循环，处理错误输出、失败调用及终止。",
+        "在 Docker 任务容器中读取和修改仓库，保存模型 usage、重试、工具调用和运行结束原因。",
+        "运行提供的任务，用运行证据判断失败来自 harness 设计还是任务本身，不直接把失败判为不可解。",
+        "自建四个独立任务：两个经过改进后由失败变成功，两个最终仍未解决；为其提供可运行的容器与验证测试。"
+      ],
+      "deliverables": [
+        "assignment2/ 下的 madsLoop.py、src/、容器设置与规定评测接口。",
+        "developer_logs/ 开发过程日志与 madsLoop_logs/ 运行轨迹，按指定格式保存。",
+        "mytest/ 四个自建任务、验证脚本以及改进前后的结果。",
+        "严格一页的 writeup.pdf，必须本人撰写；另交 3 分钟代码与改进过程视频。"
+      ],
+      "selfStudy": "补充自学建议：课程代理凭证仅向选课学生提供。可替换为自己可用的模型端点练习同一循环，并记录实际模型与差异；这属于本地改编练习，不能声称满足官方固定模型评测。先用一个极小仓库和确定性测试验证工具循环，再扩大任务集。",
+      "source": "https://cs2680.com/assignments/assignment2.html",
+      "resources": [
+        {
+          "label": "官方 starter 压缩包",
+          "url": "https://cs2680.com/assignments/assignment2.tar.gz"
+        },
+        {
+          "label": "课程模型 API 说明",
+          "url": "https://cs2680.com/computing/api.html"
+        },
+        {
+          "label": "SWE-bench Pro 代码库",
+          "url": "https://github.com/scaleapi/SWE-bench_Pro-os"
+        }
+      ]
+    },
+    {
+      "id": "assignment-3",
+      "number": 3,
+      "name": "Mads-Opt",
+      "title": "让每一个 token 更有效",
+      "weight": 20,
+      "release": "2026-10-05",
+      "due": "2026-10-20",
+      "effort": "官方估计 10–15 小时",
+      "summary": "保持模型 API 为黑盒，优化智能体的模型选择、上下文、控制流程与工具执行。排行榜同时观察解决任务数、每个成功任务的成本和时间；单纯缩短提示词并不能代表系统改进。",
+      "steps": [
+        "理解 agent container、task container 与 dispatcher 的分工；通过 sandbox 接口操作任务，避免误改智能体自身所在的容器。",
+        "先完成预检并记录可复现的基线，保存每个任务的运行轨迹、补丁、测试结果和成本。",
+        "按测量结果选择优化：减少重复上下文、调整模型档位、重构工具或控制流、重叠独立工作。",
+        "比较成功任务数、每个成功任务的美元成本和端到端耗时，解释优化对三者的取舍。",
+        "按具体作业页打包 src/ 提交排行榜；榜单在截止时关闭，不能使用 late days 延长榜单提交。"
+      ],
+      "deliverables": [
+        "排行榜上的 src.zip，以及私有课程仓库中的代码与本地实验记录。",
+        "assignment3/writeup.pdf：具体作业页要求一页，说明 harness 组件、优化取舍与实际踩坑。",
+        "3 分钟本人出镜、本人讲述的视频，在代码中指出对应设计。",
+        "Claude Code 会话归档；注意提交前检查私密数据。"
+      ],
+      "selfStudy": "补充自学建议：为自己的小任务集建立表格，每行记录一次完整运行及模型、成功率、总成本与总时间。只改一个因素并重复运行。官方排行榜与课程 API 需要课程账号；本地自测不等于官方排名。官网作业总览对 A3 的博客描述与具体页面的 PDF 要求不同，准备正式提交时应再次核对。",
+      "source": "https://cs2680.com/assignments/assignment3.html",
+      "resources": [
+        {
+          "label": "官方 starter 压缩包",
+          "url": "https://cs2680.com/assignments/assignment3.tar.gz"
+        },
+        {
+          "label": "课程排行榜（需课程账号）",
+          "url": "https://leaderboard.cs2680.com"
+        },
+        {
+          "label": "成本优化参考笔记",
+          "url": "https://cs2680.com/notes/cost-effective-agents.html"
+        }
+      ]
+    },
+    {
+      "id": "assignment-4",
+      "number": 4,
+      "name": "Mads-Serve",
+      "title": "掌控自己的推理服务",
+      "weight": 20,
+      "release": "2026-10-21",
+      "due": "2026-11-10",
+      "effort": "官方估计 10–14 小时",
+      "summary": "在单张 RTX PRO 4500（32 GB）上服务固定的 Qwen3.6-35B-A3B NVFP4 模型，让作业 3 的智能体调用自己的服务。测量并优化从智能体到引擎的整个运行过程；该作业不允许更换或重新量化模型权重。",
+      "steps": [
+        "按 starter 初始化工程，在课程 GPU 环境配置服务引擎、模型名、鉴权与网络转发。",
+        "用初始 SGLang 设置运行 starter 的 25 个任务，记录任务解决数与整个任务集的端到端时间。",
+        "在运行期间定期采集 /metrics，结合引擎与智能体日志解释排队、缓存、计算或工具等待造成的瓶颈。",
+        "使用相近负载运行 serving benchmark，分析其结果为什么可能不同于真实智能体工作负载。",
+        "选择一个原因、提出可验证的改动、重新测量。允许修改引擎和智能体；固定模型，按官网限制处理内核与推测解码。"
+      ],
+      "deliverables": [
+        "src/ 与 engine/ 打包的 submission.zip，提交课程排行榜；排行榜使用独立的 26 个任务。",
+        "私有仓库中的实现、可复现实验配置、日志、指标与优化尝试记录。",
+        "本人撰写的报告，解释基线、瓶颈、优化和没有奏效的尝试；另交 3 分钟视频。",
+        "按 starter 脚本打包的智能体开发会话记录。"
+      ],
+      "selfStudy": "补充自学建议：课程 HPC 只面向获授权学生。本地硬件不足时，可使用自己能运行的小模型练习服务监控，保持工作负载一致并注明与官方配置的区别。先区分服务启动时间、单请求延迟和任务集端到端时间，再讨论“更快”。",
+      "source": "https://cs2680.com/assignments/assignment4.html",
+      "resources": [
+        {
+          "label": "官方 starter 压缩包",
+          "url": "https://cs2680.com/assignments/assignment4.tar.gz"
+        },
+        {
+          "label": "课程 HPC 与 GPU 使用",
+          "url": "https://cs2680.com/computing/cluster.html"
+        },
+        {
+          "label": "服务引擎提交约定（课程站）",
+          "url": "https://leaderboard.cs2680.com/a4/engines.html"
+        }
+      ]
+    },
+    {
+      "id": "assignment-5",
+      "number": 5,
+      "name": "Mads-Stack",
+      "title": "优化智能体全栈",
+      "weight": 10,
+      "release": "2026-11-11",
+      "due": "2026-11-24",
+      "effort": "官方估计 12–18 小时",
+      "summary": "把作业 4 的智能体推广到 Terminal-Bench 2.0 的 89 类实际任务，在单张 RTX PRO 4500（32 GB）上联合优化智能体、模型与服务引擎。此时允许更换模型，也允许量化等模型侧改动。",
+      "steps": [
+        "把任务入口改为通用 instruction，不再假设每次工作都处于 Git 仓库或最终提交补丁。",
+        "移除对评测接口的依赖，让智能体主动验证自己的成果，并按任务规定保留文件、服务与最终环境状态。",
+        "处理长命令、交互程序与每任务 time_limit_s；模型名从环境读取。",
+        "记录失败原因，联合调整工具、上下文、任务调度、模型与引擎；重复运行再判断收益。",
+        "按具体作业页完成排行榜提交，并本人撰写回顾作业 2–5 的公开博客，使用自己的测量与案例。"
+      ],
+      "deliverables": [
+        "assignment5/starter_code/ 下的 src/ 与 engine/，以及提交排行榜的 submission.zip。",
+        "本人撰写、通过课程博客流程发布的学习总结；本次没有单独的 write-up。",
+        "3 分钟视频，展示与博客一致的实测证据，并上传 Canvas。",
+        "代码仓库与会话记录归档。榜单不接受 late days；博客与视频的迟交安排见官方页面。"
+      ],
+      "selfStudy": "补充自学建议：先挑选少量自己能复现的公开任务，定义任务完成条件和时间预算，防止只对某一个任务写死答案。官方评分中的 Terminal-Bench 与 A4 测试集是不同运行；本地结果应注明所用版本、任务集合与硬件，不能冒充课程榜单结果。",
+      "source": "https://cs2680.com/assignments/assignment5.html",
+      "resources": [
+        {
+          "label": "官方 starter 压缩包",
+          "url": "https://cs2680.com/assignments/assignment5.tar.gz"
+        },
+        {
+          "label": "Terminal-Bench 论文",
+          "url": "https://arxiv.org/abs/2601.11868"
+        },
+        {
+          "label": "博客发布指南",
+          "url": "https://blog.cs2680.com/publish/"
+        },
+        {
+          "label": "作业 5 排行榜（需课程账号）",
+          "url": "https://leaderboard.cs2680.com/a5"
+        }
+      ]
+    }
+  ],
+  "project": {
+    "title": "期末项目：用系统与测量支持一个明确主张",
+    "summary": "个人项目占总评 20%。自行选择问题、构建系统或实验，并用测量支持一个可以检验的结论。两条路线拥有相同的截止日期与交付物；研究路线要求更强的新颖性与证据。",
+    "tracks": [
+      {
+        "title": "产品路线",
+        "description": "解决一个真实问题，以最强现有替代方案作为比较。说明用户、现有流程的成本，以及你的系统在哪个可测指标上更好。"
+      },
+      {
+        "title": "研究路线",
+        "description": "提出有关智能体或系统的原创、可证伪主张，定位最接近的已发表工作，解释机制并测试结论成立的边界。"
+      }
+    ],
+    "milestones": [
+      {
+        "date": "2026-10-28",
+        "title": "Proposal · Canvas 提交 PDF",
+        "weight": 2
+      },
+      {
+        "date": "2026-12-07",
+        "title": "海报、现场演示与同伴评议 · 09:00–13:00，SEC 1.402",
+        "weight": 10
+      },
+      {
+        "date": "2026-12-08",
+        "title": "博客与代码仓库 · 向课程博客仓库发起 PR",
+        "weight": 8
+      }
+    ],
+    "checklist": [
+      "明确选择产品或研究路线，用一句话写出问题、差距和要检验的主张。",
+      "Proposal 覆盖九项：标题摘要、问题、已有工作与差距、主张、设计、评估计划、三级目标、计划与资源、参考文献。",
+      "选择对应路线的两类基线，说明任务集大小、指标、重复次数、消融与留出集；研究路线还需边界测试。",
+      "按五周制定计划，尽早获得第一次端到端测量；区分最低、预期与扩展目标。",
+      "海报展示问题、差距、方法和主要结果；准备适合现场的可靠演示，并完成同伴评议。",
+      "博客公开报告结果、限制与未奏效的尝试；公开材料清理私有数据，保留可复现的环境与运行说明。"
+    ],
+    "source": "https://cs2680.com/project.html"
+  },
+  "setup": [
+    {
+      "title": "Claude Code",
+      "description": "作业 1 必需；课程提供的 Harvard 授权需要按官网申请，开发过程还需按说明归档会话。",
+      "selfStudy": "自学使用自己有权限的账号或工具，先在独立练习目录操作。课程授权不随这份中文网站提供。",
+      "url": "https://cs2680.com/computing/claude-code.html"
+    },
+    {
+      "title": "模型 API",
+      "description": "作业 2、3 使用课程模型代理；选课学生的账号凭证由课程发放，API 访问需要授权。",
+      "selfStudy": "可接入自己可用的端点学习接口与评测，并明确记录模型差异。密钥通过环境变量读取，不写进代码、笔记或会话导出文件。",
+      "url": "https://cs2680.com/computing/api.html"
+    },
+    {
+      "title": "HPC 与 GPU",
+      "description": "作业 4、5 使用课程 Slurm GPU 分区，官方配置是单张 RTX PRO 4500 Blackwell，显存 32 GB。",
+      "selfStudy": "没有课程 HPC 权限时，可用自己能运行的小模型和硬件实践服务调度、缓存与监控；硬件不同的数字不能直接与课程排行榜比较。",
+      "url": "https://cs2680.com/computing/cluster.html"
+    },
+    {
+      "title": "AWS 与可选部署",
+      "description": "官方要求选课学生第一周注册 AWS；实际使用可选。作业 1 在本机服务即可，不要求 GPU。",
+      "selfStudy": "自学完全可以先在本地运行。若自行开通云资源，应先设置预算与访问控制，使用完释放资源。",
+      "url": "https://cs2680.com/computing/aws.html"
+    }
+  ],
+  "references": [
+    {
+      "title": "智能体评测与基准",
+      "summary": "阅读入口：如何定义成功、组织任务与测试、区分可靠性、成本和延迟，并选择适合问题的 benchmark。配合每次实验写清测量对象与协议。",
+      "url": "https://cs2680.com/notes/agent-evaluation.html"
+    },
+    {
+      "title": "高性价比智能体",
+      "summary": "阅读入口：从完整任务的效果出发分配模型、推理、上下文与服务资源。学习时把单次调用便宜与每个成功任务便宜区分开。",
+      "url": "https://cs2680.com/notes/cost-effective-agents.html"
+    },
+    {
+      "title": "Operating Systems: Three Easy Pieces",
+      "summary": "补充操作系统基础：进程、线程、并发、虚拟内存与持久化。遇到系统概念缺口时按主题回读。",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+    },
+    {
+      "title": "Machine Learning Systems",
+      "summary": "补充机器学习系统的整体背景，帮助连接模型、数据、硬件与运行环境。",
+      "url": "https://mlsysbook.ai"
+    },
+    {
+      "title": "Foundations of Large Language Models",
+      "summary": "补充大语言模型基础，帮助理解 Transformer、推理过程与模型侧设计。",
+      "url": "https://arxiv.org/abs/2501.09223"
+    },
+    {
+      "title": "The Little Book of Deep Learning",
+      "summary": "补充深度学习基础，适合在阅读模型与推理章节前快速查缺补漏。",
+      "url": "https://fleuret.org/francois/lbdl.html"
+    }
+  ],
+  "policies": [
+    {
+      "title": "自学与正式课程的边界",
+      "summary": "本地中文版供个人学习；课程专属 API、GPU、Canvas、排行榜及部分讲义可能需要账号或额外授权。原课不提供课堂录像。",
+      "url": "https://cs2680.com/policy.html"
+    },
+    {
+      "title": "AI 使用与本人责任",
+      "summary": "课程鼓励使用 AI 工具，但要求披露用途并提交相应会话记录。报告与博客有本人撰写要求，具体页面可能明确禁止 AI 生成文字。提交者需能解释代码、实验和结论。",
+      "url": "https://cs2680.com/policy.html#ai-policy"
+    },
+    {
+      "title": "迟交与排行榜",
+      "summary": "普通作业有全学期共四个 late days，按整天计算；分享与海报活动不适用。作业 3、4、5 的具体页面均写明榜单截止后不能用 late days 补交。",
+      "url": "https://cs2680.com/policy.html#late-days"
+    },
+    {
+      "title": "页面差异与更新",
+      "summary": "本次核对发现 A3 总览写博客、具体作业页写一页 PDF，部分加分与评分公式也有跨页差异。本地 A3 交付物按具体页整理；正式提交前应重新查看该页并向课程方核实冲突。日期按官网课程日历，正式截止时刻以各作业页及其时区标注为准。",
+      "url": "https://cs2680.com/assignments/assignment3.html"
+    },
+    {
+      "title": "实验诚信",
+      "summary": "保留实际测量和失败尝试；引用论文、代码与工具。不得编造数字、用隐藏测试或参考答案训练与针对性硬编码，公开材料还需清理私有信息。",
+      "url": "https://cs2680.com/policy.html"
+    }
+  ],
+  "sources": [
+    {
+      "title": "课程主页与日程",
+      "url": "https://cs2680.com/"
+    },
+    {
+      "title": "作业总览",
+      "url": "https://cs2680.com/assignments/index.html"
+    },
+    {
+      "title": "作业 1 完整要求",
+      "url": "https://cs2680.com/assignments/assignment1.html"
+    },
+    {
+      "title": "作业 2 完整要求",
+      "url": "https://cs2680.com/assignments/assignment2.html"
+    },
+    {
+      "title": "作业 3 完整要求",
+      "url": "https://cs2680.com/assignments/assignment3.html"
+    },
+    {
+      "title": "作业 4 完整要求",
+      "url": "https://cs2680.com/assignments/assignment4.html"
+    },
+    {
+      "title": "作业 5 完整要求",
+      "url": "https://cs2680.com/assignments/assignment5.html"
+    },
+    {
+      "title": "期末项目",
+      "url": "https://cs2680.com/project.html"
+    },
+    {
+      "title": "环境与计算资源",
+      "url": "https://cs2680.com/computing/index.html"
+    },
+    {
+      "title": "课程政策与 FAQ",
+      "url": "https://cs2680.com/policy.html"
+    },
+    {
+      "title": "智能体评测与基准笔记",
+      "url": "https://cs2680.com/notes/agent-evaluation.html"
+    },
+    {
+      "title": "成本优化笔记",
+      "url": "https://cs2680.com/notes/cost-effective-agents.html"
+    }
+  ]
+}

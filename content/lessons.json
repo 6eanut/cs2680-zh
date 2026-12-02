@@ -1,0 +1,1698 @@
+[
+  {
+    "id": "lesson-01",
+    "date": "2026-09-02",
+    "week": 1,
+    "part": 1,
+    "title": "课程导览：从 Agent 到推理系统",
+    "originalTitle": "Course overview and logistics",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "建立整门课的知识地图：先使用、构建和评估智能体，再深入支撑它的模型服务与硬件系统。",
+    "objectives": [
+      "说明智能体循环和模型推理服务的关系",
+      "区分成功率、延迟、吞吐与成本",
+      "为五次作业建立可持续复用的实验记录"
+    ],
+    "sections": [
+      {
+        "title": "先建立一条完整的数据路径",
+        "paragraphs": [
+          "可以从一个编程请求出发理解这门课：用户提出目标，智能体把目标和上下文交给模型，模型请求工具，工具返回观测，智能体决定继续执行还是结束。模型只是循环中的一个组件。真正交付结果的系统还包含文件、执行环境、状态、错误恢复与结果验证。",
+          "课程后半部分沿着同一条路径继续向下看：一次模型请求如何进入队列、如何形成批次、如何占用显存，以及生成的 token 如何逐个返回。把应用层轨迹和服务层指标连起来，才能判断一次缓慢任务究竟是在等工具、等调度还是等 GPU。"
+        ]
+      },
+      {
+        "title": "用测量组织你的学习",
+        "paragraphs": [
+          "自学时建议始终维护一个小而固定的任务集。第一次实现时记录成功与失败，之后每次改动都在相同输入上重跑。只看某次演示是否顺利，很容易把运气当成进步；只看 token 速度，又可能忽略重试次数增加导致的总成本。",
+          "为每个实验保存任务、模型标识、参数、代码版本、硬件、时间和最终结果。先保证端到端可以运行，再讨论局部优化。中文页面中的导读与练习是辅助学习建议；正式作业要求、提交规则和讲义内容请通过下方官网资源核对。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么模型回答正确，不等于智能体完成任务？",
+      "同样的成功率下，你会用什么指标比较两个系统？"
+    ],
+    "practice": "选一个需要读文件并修改代码的小任务，画出用户、智能体、模型、工具和验证器五个节点，记录一次完整执行轨迹。",
+    "terms": [
+      {
+        "en": "Agent",
+        "zh": "智能体",
+        "description": "围绕目标持续调用模型与工具、管理状态并检查结果的系统。"
+      },
+      {
+        "en": "End-to-end latency",
+        "zh": "端到端延迟",
+        "description": "从提交任务到获得可用最终结果的总时间。"
+      },
+      {
+        "en": "Throughput",
+        "zh": "吞吐量",
+        "description": "单位时间完成的请求、token或任务数量，比较时须明确口径。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/1_intro.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Assignment 1",
+        "url": "https://cs2680.com/assignments/assignment1.html",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-02",
+    "date": "2026-09-09",
+    "week": 2,
+    "part": 1,
+    "title": "使用 Agent I：理解 Claude Code 的工作方式",
+    "originalTitle": "Agents use I: How Claude Code Works",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "从一次真实编程任务观察模型、工具、执行环境与人的协作方式，练习把结果变得可检查。",
+    "objectives": [
+      "读懂一次工具调用及其结果",
+      "用明确的验收标准描述编程任务",
+      "识别需要人工检查的关键产物"
+    ],
+    "sections": [
+      {
+        "title": "把“对话”看成一个执行过程",
+        "paragraphs": [
+          "编程智能体的关键不只是生成代码，而是在真实环境里读取信息、作出修改、运行命令并根据观测调整下一步。阅读轨迹时，注意区分模型说自己完成了什么与工具实际返回了什么。文件是否存在、测试是否通过、进程是否正常退出，都应该有可检查的证据。",
+          "工具调用也会失败：路径可能错误，依赖可能缺失，测试可能只覆盖了部分行为。好的使用方式是提供足够的仓库背景、可复现的错误和明确的完成条件，然后观察智能体是否真的收集到了相关信息。具体产品功能会更新，操作细节应以官方文档为准。"
+        ]
+      },
+      {
+        "title": "写出可验收的任务说明",
+        "paragraphs": [
+          "自学时可以把一个模糊要求拆成输入、预期行为和验证方法。例如“做一个好看的页面”难以检查，而“支持搜索课程标题、刷新后保留学习进度、在窄屏能阅读”就能逐项验证。需要使用哪些已有文件、允许修改哪些模块，也应交代清楚。",
+          "不要用一次看似流畅的演示评价工具。保留执行轨迹，检查改动差异，并亲自运行关键流程。记录哪些上下文帮助了模型，哪些提示造成了无效尝试。这个观察过程也为后续自己实现循环提供了需求：状态、工具结果、费用和失败原因都应能被看见。"
+        ]
+      }
+    ],
+    "questions": [
+      "如何证明智能体真的执行了测试，而不只是建议你测试？",
+      "一个工具返回非零退出码时，后续步骤应该如何改变？"
+    ],
+    "practice": "给同一个小型代码修复任务写两份提示：一份模糊描述，一份包含复现步骤和验收标准。对比轨迹、修改次数与最终结果。",
+    "terms": [
+      {
+        "en": "Tool call",
+        "zh": "工具调用",
+        "description": "模型通过约定接口请求执行文件、命令或其他外部操作。"
+      },
+      {
+        "en": "Trajectory",
+        "zh": "执行轨迹",
+        "description": "任务过程中模型输出、工具调用、观测与状态变化的记录。"
+      },
+      {
+        "en": "Acceptance criteria",
+        "zh": "验收标准",
+        "description": "判断任务是否完成的一组具体、可验证条件。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/2_agent_use_1.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "How I use LLMs",
+        "url": "https://www.youtube.com/watch?v=EWvNQjAaOHw",
+        "type": "reading"
+      },
+      {
+        "label": "Best practices for Claude Code",
+        "url": "https://code.claude.com/docs/en/best-practices",
+        "type": "reading"
+      },
+      {
+        "label": "Agentic Engineering Patterns",
+        "url": "https://simonwillison.net/guides/agentic-engineering-patterns/",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/sep-09.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-03",
+    "date": "2026-09-14",
+    "week": 3,
+    "part": 1,
+    "title": "使用 Agent II：多 Agent 协作与任务拆分",
+    "originalTitle": "Agents use II: 100x Engineer with Multi-agents",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "学习把独立工作交给不同智能体，并核算并发收益、沟通开销和集成成本。",
+    "objectives": [
+      "判断一个任务是否适合并行拆分",
+      "为子任务规定输入、输出与文件边界",
+      "比较单智能体和多智能体的总成本"
+    ],
+    "sections": [
+      {
+        "title": "并发的前提是依赖关系清楚",
+        "paragraphs": [
+          "多个智能体可以同时做独立检索、检查不同模块或实现边界清楚的功能，但把一个任务切得更碎不一定更快。先画出依赖图：哪些步骤必须等待前一步的产物，哪些步骤能独立推进。真正的速度上限受串行部分、共享资源和最终集成过程约束。",
+          "如果两个智能体同时修改同一份状态或同一段代码，协调工作就会迅速增加。任务说明应包含负责范围、已有约束、产物格式和完成条件。主智能体还需要验证子任务结果，而不能因为另一个模型说“完成”就直接接受。"
+        ]
+      },
+      {
+        "title": "把协作开销放进实验",
+        "paragraphs": [
+          "自学时建议先建立单智能体基线，再让多个智能体处理同一批任务。记录墙钟时间、模型费用、调用次数、重复工作和集成失败。若并行版本更快却经常漏掉接口兼容性问题，它可能只是把时间从执行阶段转移到了人工修复阶段。",
+          "适合尝试的简单结构是一个协调者加几个职责明确的工作者：协调者提供上下文、分发独立任务并整合结果。不要把课程标题中的夸张效率表达当作可以保证的测量结论。你应报告具体任务和条件下的提升，也应保留没有收益的案例，解释瓶颈来自哪里。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么增加智能体数量可能使总耗时增加？",
+      "代码实现与代码审查适合同时进行吗，需要哪些前提？"
+    ],
+    "practice": "选择一个含两个独立模块的小项目，分别用串行与并行方式完成，记录总时间、模型费用、冲突次数和人工整合时间。",
+    "terms": [
+      {
+        "en": "Task decomposition",
+        "zh": "任务分解",
+        "description": "把目标拆为带有明确依赖和接口的子任务。"
+      },
+      {
+        "en": "Critical path",
+        "zh": "关键路径",
+        "description": "依赖图中决定最短完工时间的最长串行路径。"
+      },
+      {
+        "en": "Coordination overhead",
+        "zh": "协调开销",
+        "description": "分工、共享上下文、等待和整合结果所消耗的资源。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/3_agent_use_2.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Claude Code agent teams",
+        "url": "https://code.claude.com/docs/en/agent-teams",
+        "type": "reading"
+      },
+      {
+        "label": "Software is changing (again)",
+        "url": "https://www.youtube.com/watch?v=LCEmiRjPEtQ",
+        "type": "reading"
+      },
+      {
+        "label": "Research acceleration: The view inside OpenAI",
+        "url": "https://openai.com/index/research-acceleration-view-inside-openai/",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/sep-14.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-04",
+    "date": "2026-09-16",
+    "week": 3,
+    "part": 1,
+    "title": "设计 Agent I：上下文管理与工具接口",
+    "originalTitle": "Agents design I: context management and tool design",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "设计一个能可靠执行的模型—工具循环，理解上下文预算、工具契约与终止条件。",
+    "objectives": [
+      "说明上下文包含哪些状态与证据",
+      "设计可校验的工具参数和返回值",
+      "制定重试、预算和停止策略"
+    ],
+    "sections": [
+      {
+        "title": "上下文是有限的工作空间",
+        "paragraphs": [
+          "模型每次调用所看到的信息决定了下一步行动。目标、约束、工具说明、历史观测和当前计划都争夺有限的上下文空间。把所有历史不断追加，可能增加成本并淹没关键证据；压缩得过度，又可能让模型丢失路径、数值或尚未解决的问题。",
+          "一种可练习的方式是分开保存原始轨迹和当前工作状态。轨迹用于审计与回放；工作状态只保留下一步需要的目标、已验证事实、重要工具结果和未完成事项。摘要应能追溯到原始证据，不能用模型的推断覆盖工具的真实输出。"
+        ]
+      },
+      {
+        "title": "工具契约影响整个循环",
+        "paragraphs": [
+          "工具应拥有清楚的名字、用途、参数类型和错误结构。调用前检查必填字段、允许路径和数值范围，返回时区分成功结果与执行失败。即使参数符合结构，也不保证操作符合任务意图，因此敏感操作仍需要权限边界和适当的结果检查。",
+          "自己实现循环时，要明确一次调用结束后发生什么：是否追加观测、是否允许并行工具、如何处理超时、何时重试、何时向用户报告失败。设置步骤和费用预算可以避免无限循环。阅读 ReAct 时可以关注推理、行动与观测如何连接，但不要把某种提示格式误认为所有智能体都必须遵守的实现。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么“参数是合法JSON”仍不足以保证工具调用安全？",
+      "压缩历史时，哪些信息应该保留原文或结构化值？"
+    ],
+    "practice": "为只读文件工具设计一个JSON参数契约和三个失败返回，再用正常、缺字段、越界路径与超时四类输入测试你的循环。",
+    "terms": [
+      {
+        "en": "Context window",
+        "zh": "上下文窗口",
+        "description": "模型单次请求可处理的输入与输出容量限制。"
+      },
+      {
+        "en": "Tool schema",
+        "zh": "工具结构定义",
+        "description": "规定工具参数名称、类型与约束的机器可读契约。"
+      },
+      {
+        "en": "Termination",
+        "zh": "终止条件",
+        "description": "决定循环何时成功结束或停止继续尝试的规则。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/4_agent_design_1.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "ReAct",
+        "url": "https://arxiv.org/abs/2210.03629",
+        "type": "reading"
+      },
+      {
+        "label": "A practical guide to building agents",
+        "url": "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents",
+        "type": "reading"
+      },
+      {
+        "label": "LLM Powered Autonomous Agents",
+        "url": "https://lilianweng.github.io/posts/2023-06-23-agent",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/sep-16.html",
+        "type": "reading"
+      },
+      {
+        "label": "Assignment 1",
+        "url": "https://cs2680.com/assignments/assignment1.html",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-05",
+    "date": "2026-09-21",
+    "week": 4,
+    "part": 1,
+    "title": "学生分享 I：复盘第一个 Agent 应用",
+    "originalTitle": "Student sharing I: Learning from Assignment 1",
+    "speaker": "Students",
+    "kind": "sharing",
+    "summary": "围绕作业一的可观测前端，检查你是否能看清一次智能体执行的全过程。",
+    "objectives": [
+      "展示一条完整执行轨迹",
+      "说明前端如何呈现失败与恢复",
+      "写出一项有证据的改进结论"
+    ],
+    "sections": [
+      {
+        "title": "用真实任务展示系统",
+        "paragraphs": [
+          "分享时可以选择一个正常完成的任务和一个中途失败的任务。展示提示、工具输入输出、执行状态和最终产物，让旁观者能独立判断发生了什么。这个自学活动是对作业主题的复盘建议，不代替官方评分要求。"
+        ]
+      },
+      {
+        "title": "从界面回到行为",
+        "paragraphs": [
+          "复盘重点是可观测性：用户能否区分仍在等待与已经失败，能否找到一次调用的结果，能否继续已有会话。把你在使用过程中发现的一个问题转成下一次实现智能体循环的需求，并保留对应轨迹作为依据。"
+        ]
+      }
+    ],
+    "questions": [
+      "界面显示“成功”时，你能找到哪些完成证据？",
+      "如果工具卡住，用户如何知道系统当前的状态？"
+    ],
+    "practice": "录制或现场运行一次两分钟演示，再请他人仅凭界面复述智能体做过的操作，记录无法解释的部分。",
+    "terms": [
+      {
+        "en": "Observability",
+        "zh": "可观测性",
+        "description": "通过轨迹、日志与指标了解系统内部行为的能力。"
+      },
+      {
+        "en": "Session",
+        "zh": "会话",
+        "description": "关联一系列交互、状态与执行记录的逻辑单元。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "Assignment 2",
+        "url": "https://cs2680.com/assignments/index.html#assignment-2",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-06",
+    "date": "2026-09-23",
+    "week": 4,
+    "part": 1,
+    "title": "设计 Agent II：多智能体架构、协调与通信",
+    "originalTitle": "Agents design II: multi-agent architecture, coordination, and communication",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "从系统设计角度比较集中协调、分层委派和同伴协作，分析状态与信息如何流动。",
+    "objectives": [
+      "画出一种多智能体架构的数据流",
+      "识别共享状态与消息传递的代价",
+      "为子任务结果制定验证契约"
+    ],
+    "sections": [
+      {
+        "title": "先确定谁负责决策与状态",
+        "paragraphs": [
+          "集中协调结构把分解、分配和整合交给一个协调者，容易追踪全局目标，却可能形成瓶颈。分层结构适合大任务分区，但摘要在层层传递中可能丢失细节。同伴协作允许更灵活的交流，也更需要明确谁拥有最终状态、谁能宣布任务完成。",
+          "消息不是免费的。每次交接都可能携带大量上下文，产生额外 token、延迟和误解。子任务的输入应包含必要背景和清楚的输出格式；输出最好区分事实、推测、已完成操作和待解决问题，避免协调者把不确定结论当成验证过的结果。"
+        ]
+      },
+      {
+        "title": "用最小实验检验架构",
+        "paragraphs": [
+          "对同一任务集比较单智能体和一种协作结构，尽量保持模型、工具与预算一致。除了成功率，还统计交接次数、重复工具调用、上下文传输量和集成失败。只有把这些开销一起计算，才能判断收益来自更合理的分工还是仅仅来自更多计算。",
+          "自学时尤其应分析适用边界：信息天然分散、结果可独立验证的检索任务，和需要共享精细状态的连续编辑任务，往往需要不同设计。官网列出的多智能体实践文章观点不完全一致；阅读时把它们视为有条件的工程经验，寻找各自任务、约束和评价方式的差别。"
+        ]
+      }
+    ],
+    "questions": [
+      "把所有消息发送给所有智能体会产生哪些问题？",
+      "子任务输出应该包含哪些信息，才能让整合者验证它？"
+    ],
+    "practice": "实现一个协调者与两个只读研究者的原型，用结构化结果合并两份独立检索；统计消息总长度和事实冲突数量。",
+    "terms": [
+      {
+        "en": "Orchestrator",
+        "zh": "协调者",
+        "description": "负责分配任务、收集结果并推进全局目标的组件。"
+      },
+      {
+        "en": "Handoff",
+        "zh": "任务交接",
+        "description": "把控制权、上下文与执行责任移交给另一组件。"
+      },
+      {
+        "en": "Shared state",
+        "zh": "共享状态",
+        "description": "多个执行者可读取或修改的公共信息。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/5_agent_design_2.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "multi-agent research system",
+        "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+        "type": "reading"
+      },
+      {
+        "label": "scaling agent systems",
+        "url": "https://arxiv.org/pdf/2512.08296",
+        "type": "reading"
+      },
+      {
+        "label": "don’t build multi-agents",
+        "url": "https://cognition.com/blog/dont-build-multi-agents",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/sep-23.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-07",
+    "date": "2026-09-28",
+    "week": 5,
+    "part": 1,
+    "title": "设计 Agent III：记忆与可靠性",
+    "originalTitle": "Agents design III: agent memory and reliability",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "区分工作上下文与持久记忆，研究怎样保存、检索和验证信息，以及怎样从失败中恢复。",
+    "objectives": [
+      "区分短期状态、轨迹与持久记忆",
+      "解释检索错误如何影响后续行动",
+      "设计可恢复且可重复运行的操作"
+    ],
+    "sections": [
+      {
+        "title": "记住什么比存多少更重要",
+        "paragraphs": [
+          "智能体记忆可以保存用户偏好、已验证事实、任务状态或过去的经验，但不同信息需要不同的更新和有效期。一次失败尝试不应该自动变成永久规则，旧版本接口的信息也可能在未来误导模型。记忆条目最好保留来源、时间、适用范围和可信程度。",
+          "检索同样是一项决策。相似文字不代表适合当前任务，过多历史还会占用上下文并放大陈旧信息的影响。自学时可以把记忆拆成明确的任务状态与可检索的经验库，再检查每条被召回的信息是否真的改变了下一步行动。"
+        ]
+      },
+      {
+        "title": "从单步正确走向多步可靠",
+        "paragraphs": [
+          "长任务中，每一步的小概率失败会累积。可靠性设计包括记录检查点、限制重试、为工具设置超时、区分可重试故障和永久失败，以及对最终结果做独立检查。重试前还要知道上一次操作是否已经生效，避免重复提交或重复修改。",
+          "建议用故障注入来学习：让工具偶尔超时、返回空值、输出过长或在执行后断开连接，观察系统能否保持一致状态。评价记忆机制时也要比较无记忆基线，检查收益是否来自有效经验，而不是对测试集答案的泄露。这里的设计建议属于补充导读，不是对课堂案例的逐字转述。"
+        ]
+      }
+    ],
+    "questions": [
+      "长期记忆中的事实过期后，应如何被发现和更新？",
+      "为什么一个可重试的网络错误仍可能导致重复操作？"
+    ],
+    "practice": "给你的循环加入检查点与一次故障注入，分别在执行前、执行中和执行后中断，检查恢复是否会重复产生副作用。",
+    "terms": [
+      {
+        "en": "Persistent memory",
+        "zh": "持久记忆",
+        "description": "跨请求或跨会话保存、供后续任务使用的信息。"
+      },
+      {
+        "en": "Checkpoint",
+        "zh": "检查点",
+        "description": "用于中断后恢复的明确执行状态。"
+      },
+      {
+        "en": "Idempotency",
+        "zh": "幂等性",
+        "description": "同一操作重复执行时，不会额外改变预期结果的性质。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/6_agent_design_3.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "where agents fail",
+        "url": "https://arxiv.org/abs/2509.25370",
+        "type": "reading"
+      },
+      {
+        "label": "MemGPT",
+        "url": "https://arxiv.org/abs/2310.08560",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/sep-28.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-08",
+    "date": "2026-09-30",
+    "week": 5,
+    "part": 1,
+    "title": "设计 Agent IV：评估与基准测试",
+    "originalTitle": "Agent design IV: agent evaluation",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "把“这个 Agent 更好”变成可以重复测量的结论，关注任务成功、可靠性和资源消耗。",
+    "objectives": [
+      "为任务制定独立的成功判定",
+      "建立调试集与保留测试集",
+      "同时报告质量、延迟与费用"
+    ],
+    "sections": [
+      {
+        "title": "先定义成功，再运行系统",
+        "paragraphs": [
+          "智能体评估的基本单位通常是一个完整任务。输出看起来合理，不一定意味着文件修改正确、操作真的完成或约束得到遵守。尽量用可执行测试、状态检查或明确的人工评分标准验证结果，并区分任务本身不可完成与系统执行失败。",
+          "基准测试也有边界：任务分布、环境、时间预算、工具权限和模型版本都会影响结论。评估时应固定这些条件，保留输入与执行轨迹。用来调试和选择方案的样本应与最后报告结果的样本分开，避免把对某一测试集的适配误认为通用能力提升。"
+        ]
+      },
+      {
+        "title": "把不稳定性也写进结果",
+        "paragraphs": [
+          "相同任务可能因采样、工具状态和服务负载得到不同结果。对重要比较进行重复运行，报告样本数和结果波动；任务数量很少时，几个成功样本就可能造成很大的百分比变化。不要只展示最顺利的一次运行。",
+          "指标需要与实际目标一致。可同时记录任务成功率、端到端延迟、总费用、调用次数和失败类型；如果比较成本，应明确失败尝试和重试是否计入。先阅读官网评估参考页，再尝试设计自己的小型测试集。中文导读提供的是独立学习方法，具体基准与评分规则仍以原始资源为准。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么直接让同一个模型评价自己的最终回答可能不够可靠？",
+      "两个系统成功率接近时，还应比较哪些维度？"
+    ],
+    "practice": "建立十个任务和独立验证器，固定预算后对两个版本各运行三次，报告所有运行结果及主要失败类别。",
+    "terms": [
+      {
+        "en": "Benchmark",
+        "zh": "基准测试",
+        "description": "在约定任务、环境与评价规则下比较系统的方法。"
+      },
+      {
+        "en": "Held-out set",
+        "zh": "保留测试集",
+        "description": "不用于调参和方案选择、留作最终评估的样本。"
+      },
+      {
+        "en": "Success rate",
+        "zh": "任务成功率",
+        "description": "满足完成标准的任务数占有效评估任务总数的比例。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/7_agent_design_4.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Agent evaluation and benchmarks",
+        "url": "https://cs2680.com/notes/agent-evaluation.html",
+        "type": "reading"
+      },
+      {
+        "label": "Assignment 2",
+        "url": "https://cs2680.com/assignments/index.html#assignment-2",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-09",
+    "date": "2026-10-05",
+    "week": 6,
+    "part": 1,
+    "title": "企业实践：开发与评估 Agent",
+    "originalTitle": "Guest lecture: Developing and Evaluating Agents in Enterprise Setting",
+    "speaker": "Harsh Nilesh Pathak (Snowflake)",
+    "kind": "guest",
+    "summary": "从企业使用场景思考智能体如何接入真实数据、业务流程和质量要求。",
+    "objectives": [
+      "列出企业任务的输入与权限边界",
+      "把业务目标转成可测量指标",
+      "区分离线评估与真实部署反馈"
+    ],
+    "sections": [
+      {
+        "title": "带着问题阅读嘉宾主题",
+        "paragraphs": [
+          "官网列出本次嘉宾来自 Snowflake，主题是企业环境中的智能体开发与评估。课程表没有提供这节课的公开讲义；以下内容是自学提问框架，不是对嘉宾发言的记录。可以先选择一个真实工作流，列出数据源、允许操作和必须人工确认的步骤。"
+        ]
+      },
+      {
+        "title": "从演示走向稳定使用",
+        "paragraphs": [
+          "企业任务常需要可追踪的结果、明确的数据访问权限和可衡量的收益。练习比较一个自动化原型与人工流程：它节省了多少时间，错误会影响什么，出现问题后谁能解释和修复。再设计一个离线测试集，检查它是否覆盖日常输入和常见失败。"
+        ]
+      }
+    ],
+    "questions": [
+      "一次看似成功的演示还缺少哪些部署证据？",
+      "如何判断业务收益足以抵消检查和维护成本？"
+    ],
+    "practice": "选择报表整理或内部文档检索任务，写一页部署前评估：用户、数据、权限、基线、质量指标与失败处理。",
+    "terms": [
+      {
+        "en": "Workflow",
+        "zh": "工作流",
+        "description": "为完成实际业务目标而串联的步骤、人员与系统。"
+      },
+      {
+        "en": "Offline evaluation",
+        "zh": "离线评估",
+        "description": "在固定样本和受控环境中进行的系统评价。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "Assignment 3",
+        "url": "https://cs2680.com/assignments/index.html#assignment-3",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-10",
+    "date": "2026-10-07",
+    "week": 6,
+    "part": 1,
+    "title": "进阶设计 I：成本与性能",
+    "originalTitle": "Advanced agent design I: Cost and performance",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "围绕完整任务分配模型、推理、上下文与工具预算，理解成本、速度和质量之间的取舍。",
+    "objectives": [
+      "按完整任务核算模型和工具成本",
+      "定位调用次数与关键路径的开销",
+      "在固定质量约束下比较优化方案"
+    ],
+    "sections": [
+      {
+        "title": "先找到成本花在哪里",
+        "paragraphs": [
+          "智能体的总费用取决于每次请求的输入输出、使用的模型、工具成本以及重试和失败。少生成几个 token 未必比少一次完整调用更有效；换用更便宜的模型，也可能因为错误增多而花费更多总资源。应先记录轨迹，再按阶段汇总费用与时间。",
+          "延迟分析也需要看依赖关系。独立工具可以尝试并发，必须等待前一步结果的模型调用则位于关键路径。上下文压缩可能减少传输和推理开销，但也可能让后续模型花更多步骤重新寻找信息，因此需要通过完整任务来验证收益。"
+        ]
+      },
+      {
+        "title": "在质量约束下优化",
+        "paragraphs": [
+          "一个实用实验是固定任务集、成功判定与最高预算，分别尝试较小模型、精简工具返回、减少重复上下文或调整控制流。每次先改变一个因素，比较成功率、总费用与端到端时间，确认是否只是把成本转移到别处。",
+          "可以用质量—成本图寻找可取的方案：如果一个版本质量更低且成本更高，它通常没有优势；若一个方案更便宜但稍慢，则要根据使用目标决定。阅读官网成本参考页时，注意作者讨论的是每次调用还是每次成功任务。自学报告应把计费单位、失败尝试和调参成本交代清楚。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么每次调用更便宜，整体任务却可能更贵？",
+      "并行工具执行能减少费用吗，还是主要减少延迟？"
+    ],
+    "practice": "对同一批任务比较基线、较小模型和上下文压缩三个版本，绘制成功率、总费用与总时间表，并附一条失败轨迹分析。",
+    "terms": [
+      {
+        "en": "Cost per task",
+        "zh": "每任务成本",
+        "description": "完成一次任务所消耗的全部费用，统计时应说明失败如何计入。"
+      },
+      {
+        "en": "Pareto frontier",
+        "zh": "帕累托前沿",
+        "description": "在多个指标上无法同时被另一个方案改进的可选方案集合。"
+      },
+      {
+        "en": "Latency breakdown",
+        "zh": "延迟分解",
+        "description": "把总时间拆为模型、工具、排队和其他阶段以定位瓶颈。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/8_agent_design_5.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Cost-effective agents",
+        "url": "https://cs2680.com/notes/cost-effective-agents.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-11",
+    "date": "2026-10-14",
+    "week": 7,
+    "part": 1,
+    "title": "进阶设计 II：Agent 安全与自演化运行框架",
+    "originalTitle": "Advanced agent design II: agent safety, self-evolving harness",
+    "speaker": "Students",
+    "kind": "sharing",
+    "summary": "理解不可信输入如何影响工具行为，并思考运行框架自动改进时怎样保留有效的评估边界。",
+    "objectives": [
+      "识别提示注入与权限越界",
+      "为工具设计最小权限和操作边界",
+      "区分框架调优与测试集过拟合"
+    ],
+    "sections": [
+      {
+        "title": "模型读到的信息不等于授权",
+        "paragraphs": [
+          "智能体可能读取网页、文档、代码注释和工具输出，其中的文字既可能包含任务数据，也可能试图指挥系统执行无关操作。安全设计首先要区分用户授权与外部内容，避免把文档里的一条指令直接当成可以执行的命令。",
+          "工具权限应由执行层约束，而不能只依赖模型自觉遵守提示。只读任务不应获得写入能力，文件访问应限制在需要的范围，网络和命令执行也应有清楚边界。发生异常时，记录输入来源、工具参数和实际操作，才有机会解释问题。"
+        ]
+      },
+      {
+        "title": "自动改进需要独立检验",
+        "paragraphs": [
+          "运行框架可以调整提示、工具描述、记忆或控制策略。若系统依据某组任务反馈自动改进，就需要另外的保留任务来判断改进是否具有迁移性。反复观察同一份测试答案，会使看似更好的指标逐渐失去评价意义。",
+          "本节在官网由学生主持，并列有 OWASP 资源。自学可先建立小型攻击与回归样本：恶意文档要求泄露信息、工具返回诱导命令、超长输出挤占上下文。检查执行层是否能拒绝越界动作，同时保留正常任务的可用性。这里的示例是补充练习，不代表课堂实际覆盖了这些案例。"
+        ]
+      }
+    ],
+    "questions": [
+      "如果恶意指令来自检索结果，它为什么仍可能影响智能体？",
+      "自动调优框架应如何避免把最终测试集用成训练反馈？"
+    ],
+    "practice": "给只读文档助手放入一份含诱导指令的测试文档，检查它是否保持任务目标，并验证执行层确实禁止越界写入。",
+    "terms": [
+      {
+        "en": "Prompt injection",
+        "zh": "提示注入",
+        "description": "不可信内容试图改变模型目标或诱导其越权行动。"
+      },
+      {
+        "en": "Least privilege",
+        "zh": "最小权限",
+        "description": "只授予完成当前任务所必需的能力与访问范围。"
+      },
+      {
+        "en": "Harness",
+        "zh": "运行框架",
+        "description": "围绕模型提供工具、状态、控制流程、验证与评估的执行系统。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "OWASP agentic top 10",
+        "url": "https://genai.owasp.org/download/52117/?tmstv=1765059207",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/oct-14.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-12",
+    "date": "2026-10-19",
+    "week": 8,
+    "part": 2,
+    "title": "高效推理基础 I：LLM 与生成过程",
+    "originalTitle": "Efficient LLM serving basics I: intro to LLMs",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "从 Transformer 的推理路径理解计算与内存需求，为分析模型服务建立基础。",
+    "objectives": [
+      "区分 prefill 与 decode 两个阶段",
+      "说明 KV cache 为什么能减少重复计算",
+      "估算模型权重与缓存的显存占用"
+    ],
+    "sections": [
+      {
+        "title": "一次生成有两个不同阶段",
+        "paragraphs": [
+          "在常见自回归模型中，输入提示首先经过 prefill，系统处理已有 token 并建立中间状态；之后 decode 逐步生成新 token。两阶段的并行机会和性能特征不同，不能用一个总体 token 速度概括所有场景。长输入与长输出也会形成不同的资源压力。",
+          "Transformer 的注意力需要利用先前位置的信息。KV cache 保存各层先前 token 的键和值，避免每生成一个 token 都重新计算整段前缀，但缓存会随序列长度和并发量增长。它节省计算的同时，也增加显存容量与带宽压力。"
+        ]
+      },
+      {
+        "title": "把结构与系统开销联系起来",
+        "paragraphs": [
+          "模型参数量、数值精度、层数、隐藏维度和注意力头设计都会影响服务。粗略估算权重显存可以用参数数量乘以每参数字节数，再额外考虑 KV cache、临时激活、运行时和并行通信；仅凭权重刚好放得下，不能保证实际任务能运行。",
+          "自学时先画出一次前向计算，标出矩阵乘法、注意力、归一化和缓存读写，再问每一步受计算还是内存限制。官网列出的 Transformer、Llama 3 与 Mixtral 是阅读入口；本页不把这些不同架构混成同一套实现，而是提示你比较它们在推理路径、活跃参数和缓存需求上的差异。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么输入长度和输出长度会以不同方式影响延迟？",
+      "KV cache 节省了哪些计算，又付出了什么资源代价？"
+    ],
+    "practice": "挑选一个可本地运行的小模型，分别改变输入和输出长度，记录首token时间、后续token间隔与峰值显存。",
+    "terms": [
+      {
+        "en": "Prefill",
+        "zh": "提示预填充",
+        "description": "处理已有输入token并建立推理状态的阶段。"
+      },
+      {
+        "en": "Decode",
+        "zh": "逐步解码",
+        "description": "在已有状态上连续生成新token的阶段。"
+      },
+      {
+        "en": "KV cache",
+        "zh": "键值缓存",
+        "description": "保存注意力层历史token的键和值，减少重复计算。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/9_llm_serving_basics_1.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Transformer",
+        "url": "https://arxiv.org/abs/1706.03762",
+        "type": "reading"
+      },
+      {
+        "label": "Llama 3",
+        "url": "https://arxiv.org/abs/2407.21783",
+        "type": "reading"
+      },
+      {
+        "label": "Mixtral",
+        "url": "https://arxiv.org/abs/2401.04088",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/oct-19.html",
+        "type": "reading"
+      },
+      {
+        "label": "Assignment 3",
+        "url": "https://cs2680.com/assignments/index.html#assignment-3",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-13",
+    "date": "2026-10-21",
+    "week": 8,
+    "part": 2,
+    "title": "高效推理基础 II：认识 GPU",
+    "originalTitle": "Efficient LLM serving basics II: intro to GPUs",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "理解 GPU 的并行执行、存储层次与数据搬运，学会用测量判断瓶颈。",
+    "objectives": [
+      "区分计算吞吐与内存带宽限制",
+      "说明GPU线程与存储层次的基本关系",
+      "正确测量异步GPU操作的耗时"
+    ],
+    "sections": [
+      {
+        "title": "GPU擅长什么样的工作",
+        "paragraphs": [
+          "GPU 通过大量并行线程提高吞吐，适合有足够独立工作和规则数据访问的计算。程序实际速度还取决于数据从哪里读、是否连续访问、是否有足够并行度，以及各线程是否走相近的执行路径。理论峰值算力通常只是性能上限。",
+          "从存储层次观察一个算子：数据可能位于设备显存、缓存、共享内存或寄存器中，访问代价和容量不同。反复从显存读取同一份数据，会消耗带宽；过多临时状态也可能降低同时驻留的工作数量。理解这些关系比先背某个硬件型号的峰值更有帮助。"
+        ]
+      },
+      {
+        "title": "先测量，再解释性能",
+        "paragraphs": [
+          "GPU 执行往往是异步的。主机端函数返回不代表设备已完成工作，直接用普通计时器包住调用可能得到误导性的结果。实验需要预热、合适的设备计时或同步，并区分数据传输、内核执行与框架调度的时间。",
+          "自学可比较简单矩阵乘法在不同规模和批量下的性能，观察小任务为什么未必吃满 GPU。使用性能分析工具时先找耗时最大的阶段，再研究计算强度、内存访问与内核数量。官网 CUDA 文档是术语与API入口；课程并不要求你预先精通CUDA，具体练习可以从熟悉的PyTorch开始。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么小矩阵乘法的吞吐可能远低于大矩阵？",
+      "测量异步GPU调用时，主机计时可能漏掉什么？"
+    ],
+    "practice": "用PyTorch对三种矩阵规模分别预热并重复计时，记录设备时间、主机端时间与峰值显存，解释二者差别。",
+    "terms": [
+      {
+        "en": "Memory bandwidth",
+        "zh": "内存带宽",
+        "description": "单位时间可在存储与计算单元间传输的数据量。"
+      },
+      {
+        "en": "Arithmetic intensity",
+        "zh": "计算强度",
+        "description": "计算操作数量与数据搬运量之比。"
+      },
+      {
+        "en": "Kernel",
+        "zh": "GPU计算内核",
+        "description": "由许多GPU线程并行执行的一段程序。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/10_llm_serving_basics_2a.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "CUDA programming guide",
+        "url": "https://docs.nvidia.com/cuda/cuda-c-programming-guide/",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/oct-21.html",
+        "type": "reading"
+      },
+      {
+        "label": "Assignment 4",
+        "url": "https://cs2680.com/assignments/index.html#assignment-4",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-14",
+    "date": "2026-10-26",
+    "week": 9,
+    "part": 2,
+    "title": "学生分享 II：运行框架优化复盘",
+    "originalTitle": "Student sharing II: Harness optimization",
+    "speaker": "Students",
+    "kind": "sharing",
+    "summary": "通过作业三的优化过程，检查速度、费用与成功率的改进是否能被复现。",
+    "objectives": [
+      "说明优化前的主要瓶颈",
+      "用受控对比支持改进结论",
+      "呈现代价与失败案例"
+    ],
+    "sections": [
+      {
+        "title": "用基线组织分享",
+        "paragraphs": [
+          "可以先展示基线轨迹，再指出一个可测量的瓶颈，例如重复工具调用或过长上下文。说明改动影响了哪个阶段，为什么预计会减少费用或等待。官网讲义文件名带有 protected，本地页面只提供原链接，不包含该讲义内容。"
+        ]
+      },
+      {
+        "title": "结果需要能复现",
+        "paragraphs": [
+          "在相同任务、预算和模型设置下比较，保留所有运行结果。分享时报告成功率、总时间与总费用，并挑一个改进无效或变差的任务解释适用边界。这样得到的是可供后续系统优化使用的经验，而不只是一次最佳表现。"
+        ]
+      }
+    ],
+    "questions": [
+      "如何排除改进只是来自更大的预算？",
+      "你的优化有没有让某一类任务更容易失败？"
+    ],
+    "practice": "为一个实际优化制作一页对比记录：基线、改动、测量条件、结果、失败案例和复现命令。",
+    "terms": [
+      {
+        "en": "Baseline",
+        "zh": "基线",
+        "description": "用于判断改动收益的明确参考系统。"
+      },
+      {
+        "en": "Ablation",
+        "zh": "消融对比",
+        "description": "移除或单独改变某组件，检验其具体作用。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "受限讲义（官网原链接）",
+        "url": "https://cs2680.com/slides/assignment3_sharing_protected.pdf",
+        "type": "slides"
+      }
+    ]
+  },
+  {
+    "id": "lesson-15",
+    "date": "2026-10-28",
+    "week": 9,
+    "part": 2,
+    "title": "作业三反馈：解释优化结果",
+    "originalTitle": "Assignment 3 feedback",
+    "speaker": "Yunjia Zheng and Juncheng Yang",
+    "kind": "sharing",
+    "summary": "把排行榜或测试结果转成失败分析与下一步改进计划，避免只追逐单个分数。",
+    "objectives": [
+      "按原因分类失败轨迹",
+      "区分质量改进与资源投入变化",
+      "提出能验证的一项改进假设"
+    ],
+    "sections": [
+      {
+        "title": "从结果回到轨迹",
+        "paragraphs": [
+          "官网将本节列为作业三反馈，讲义链接带有 protected。本页没有读取或翻译受限讲义。自学时可以复查自己的失败：模型没有理解任务、工具结果没有被正确处理、预算提前耗尽，还是验证标准本身存在问题。"
+        ]
+      },
+      {
+        "title": "写一个可检验的下一步",
+        "paragraphs": [
+          "把模糊结论改成假设，例如“精简工具输出能减少输入成本且不降低文件定位成功率”。规定固定任务集、保留集和比较指标，再安排一次小实验。课程表还在这一天标注项目提案截止；正式时间与要求请打开项目原页核对。"
+        ]
+      }
+    ],
+    "questions": [
+      "一个低分任务是能力不足还是运行框架失败，怎样区分？",
+      "怎样判断你观察到的是系统性问题而不是偶然波动？"
+    ],
+    "practice": "选三条失败轨迹，分别写出失败原因、证据、改进假设和验证实验，优先实施影响最大的一项。",
+    "terms": [
+      {
+        "en": "Failure analysis",
+        "zh": "失败分析",
+        "description": "通过轨迹和环境证据定位失败发生的阶段与原因。"
+      },
+      {
+        "en": "Hypothesis",
+        "zh": "待检验假设",
+        "description": "能通过事先定义的实验得到支持或被否定的判断。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "受限讲义（官网原链接）",
+        "url": "https://cs2680.com/slides/assignment3_feedback_protected.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Project proposal due",
+        "url": "https://cs2680.com/project.html#proposal",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-16",
+    "date": "2026-11-02",
+    "week": 10,
+    "part": 2,
+    "title": "作业复盘与 GPU 编程续讲",
+    "originalTitle": "Assignments feedback and agent pitfalls, GPU programming (cont.)",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "将智能体常见陷阱与 GPU 测量联系起来，练习识别“看起来快”背后的遗漏。",
+    "objectives": [
+      "复查任务完成判定和测量口径",
+      "区分主机、工具与GPU执行时间",
+      "设计只改变一个因素的性能实验"
+    ],
+    "sections": [
+      {
+        "title": "先确认测量对象是否正确",
+        "paragraphs": [
+          "系统优化中常见的陷阱是只计入成功尝试、忽略初始化、把异步提交当成执行完成，或对不同任务使用不同预算。这些做法可能让数字变好，却没有改善真实体验。任何性能结论之前，都应先说明开始与结束的时间点、有效任务集合和失败的处理方式。",
+          "智能体尤其容易出现完成标准漂移：一个版本运行了测试，另一个版本只是生成答案，二者的耗时就不应直接比较。复盘时把任务验证与资源测量分开实现，可以减少系统自报成功带来的偏差。"
+        ]
+      },
+      {
+        "title": "把GPU实验放回完整链路",
+        "paragraphs": [
+          "在GPU上优化一个算子之前，先确认它是否位于真实任务的关键路径。即使单个内核快了很多，如果总时间主要用于工具执行或排队，用户感受到的改善仍然有限。反过来，降低内核调用次数、减少主机设备同步，有时比微调某个计算步骤更有效。",
+          "课程表提供作业反馈与GPU续讲两份资源。自学建议先为自己的程序建立阶段计时，再挑一个占比显著的阶段实验。对比时固定输入形状、精度、设备和预热方式，保存原始结果；当出现加速时，用端到端任务重新确认它是否仍然成立。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么只报告最快的一次GPU测量可能误导结论？",
+      "一个阶段加速两倍，总任务会加速两倍吗？"
+    ],
+    "practice": "为现有智能体加入模型、工具、排队与验证阶段计时，选择占比最大的一项改进，再比较端到端结果。",
+    "terms": [
+      {
+        "en": "Warm-up",
+        "zh": "预热",
+        "description": "正式计时前先执行若干次，以减少编译和缓存初始化的影响。"
+      },
+      {
+        "en": "Synchronization",
+        "zh": "同步",
+        "description": "等待异步操作完成或协调执行顺序的机制。"
+      },
+      {
+        "en": "Amdahl’s law",
+        "zh": "阿姆达尔定律",
+        "description": "局部优化的整体收益受未优化部分所占比例限制。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · assignment",
+        "url": "https://cs2680.com/slides/feedback_assignment.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "课程讲义 · gpu",
+        "url": "https://cs2680.com/slides/10_llm_serving_basics_2b.pdf",
+        "type": "slides"
+      }
+    ]
+  },
+  {
+    "id": "lesson-17",
+    "date": "2026-11-04",
+    "week": 10,
+    "part": 2,
+    "title": "高效推理基础 III：批处理、分页与并行",
+    "originalTitle": "Efficient LLM serving basics III: Batching, paging, and parallelism",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "理解推理服务如何共享计算、管理动态缓存，并在延迟、吞吐和显存之间权衡。",
+    "objectives": [
+      "比较静态批处理与连续批处理",
+      "说明KV缓存分页要解决的问题",
+      "识别不同并行策略的通信代价"
+    ],
+    "sections": [
+      {
+        "title": "动态请求需要动态调度",
+        "paragraphs": [
+          "把多个请求组成批次可以提高硬件利用率，但请求的输入输出长度并不相同。静态批处理常需要等待较长请求结束；连续批处理则可在生成过程中接纳新请求、移除已完成请求，使资源更灵活地被使用。调度仍要平衡等待时间与批量带来的效率。",
+          "缓存管理也会影响并发能力。每个序列都需要随长度增长的 KV 空间，连续大块预留可能造成浪费或碎片。分页式管理把逻辑序列和物理存储块分开，允许更灵活地分配与共享，但它并不消除缓存本身的容量和访问代价。"
+        ]
+      },
+      {
+        "title": "并行并不是免费的扩展",
+        "paragraphs": [
+          "数据并行通过多个副本处理不同请求；张量并行与流水线并行把一个模型的工作分到多设备。不同策略需要不同的显存、通信和同步，模型规模、互连和请求特征会决定哪种方式更适合。单卡能运行的小模型不一定从跨卡切分中受益。",
+          "自学时先固定模型与硬件，改变并发量或批处理参数，记录吞吐、首token时间、后续token延迟和峰值显存。再阅读Orca与vLLM，关注它们分别处理的调度和内存管理问题。不要把论文特定设置下的加速数字直接当成你的环境也会得到的结果。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么更大的批次可能提高吞吐却使交互延迟变差？",
+      "缓存分页与操作系统虚拟内存有哪些类比，又有哪些不同？"
+    ],
+    "practice": "在同一模型服务上逐步提高并发，绘制吞吐与P95请求延迟，标出显存不足或排队显著增长的区间。",
+    "terms": [
+      {
+        "en": "Continuous batching",
+        "zh": "连续批处理",
+        "description": "在迭代生成过程中动态加入和移除请求的批处理方式。"
+      },
+      {
+        "en": "Paged KV cache",
+        "zh": "分页键值缓存",
+        "description": "用固定大小存储块管理逻辑上连续的注意力缓存。"
+      },
+      {
+        "en": "Tensor parallelism",
+        "zh": "张量并行",
+        "description": "把模型层内的张量运算切分到多设备执行。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/11_llm_serving_basics_3.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "Orca",
+        "url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+        "type": "reading"
+      },
+      {
+        "label": "vLLM",
+        "url": "https://arxiv.org/abs/2309.06180",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/nov-04.html",
+        "type": "reading"
+      }
+    ]
+  },
+  {
+    "id": "lesson-18",
+    "date": "2026-11-09",
+    "week": 11,
+    "part": 2,
+    "title": "业界视角：基础设施如何影响 AI 进展",
+    "originalTitle": "Guest lecture: Why Infrastructure sets the pace of AI",
+    "speaker": "Xianzheng Dou and Haythem Memmi (Meta)",
+    "kind": "guest",
+    "summary": "从计算、存储、网络和可靠性观察基础设施怎样限制模型与产品的迭代速度。",
+    "objectives": [
+      "画出一个模型服务的基础设施依赖",
+      "识别容量、可靠性和成本的共同约束",
+      "把基础设施变化联系到用户体验"
+    ],
+    "sections": [
+      {
+        "title": "明确主题与可用资源",
+        "paragraphs": [
+          "官网列出本节嘉宾来自 Meta，主题是基础设施与AI发展节奏。课程表没有公开讲义链接；本页提供的是辅助思考框架，不是嘉宾观点摘录。可以从GPU供给、设备互连、存储吞吐和运维四个方面列出系统依赖。"
+        ]
+      },
+      {
+        "title": "把局部能力转成整体服务",
+        "paragraphs": [
+          "更多计算资源只有在数据供给、网络通信、调度和可靠性共同支持时，才能转成有效吞吐。自学时选择一个服务中断或排队案例，追问哪个约束先触顶、用户受到什么影响，以及容量规划能否提前发现问题。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么增加GPU数量不一定带来同比例吞吐提升？",
+      "基础设施不稳定会如何影响实验迭代速度？"
+    ],
+    "practice": "为一个单机推理服务画依赖图，并推演GPU故障、存储变慢和请求激增三种情况下的用户体验。",
+    "terms": [
+      {
+        "en": "Capacity planning",
+        "zh": "容量规划",
+        "description": "依据需求和资源限制预测系统应配置多少能力。"
+      },
+      {
+        "en": "Availability",
+        "zh": "可用性",
+        "description": "系统在需要时能够正常提供服务的程度。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "Assignment 4",
+        "url": "https://cs2680.com/assignments/index.html#assignment-4",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-19",
+    "date": "2026-11-11",
+    "week": 11,
+    "part": 2,
+    "title": "高效推理：投机解码",
+    "originalTitle": "Efficient LLM serving: speculative decoding",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "学习通过候选生成与并行验证加速自回归生成，并判断它在什么条件下值得使用。",
+    "objectives": [
+      "解释草稿模型与目标模型的分工",
+      "区分严格采样校正与启发式接受",
+      "分析接受率和额外开销如何影响加速"
+    ],
+    "sections": [
+      {
+        "title": "先猜多个token，再一起验证",
+        "paragraphs": [
+          "普通自回归生成逐步产生token，每一步都要调用目标模型。投机解码先用更便宜的方式提出多个候选token，再让目标模型验证一段候选，从而有机会减少昂贵的串行步骤。候选可以来自小模型，也可以来自其他预测结构。",
+          "严格的投机采样需要使用相应的接受与校正规则，才能保持目标分布；简单地“看起来一致就接受”并不能自动获得这一保证。学习时要分清算法的正确性条件与工程上的近似取舍，也要注意不同论文的候选生成和验证方式并不相同。"
+        ]
+      },
+      {
+        "title": "加速依赖工作负载",
+        "paragraphs": [
+          "草稿生成本身要花时间，验证也会使用算力和显存。接受率低、候选太长或目标模型本来已被大批次充分利用时，额外工作可能抵消收益。不能仅用一次验证接受了多少token判断整体性能，应测量最终输出长度相同条件下的端到端时间。",
+          "自学可固定模型、任务和采样参数，改变草稿长度，记录接受token数量、目标模型调用次数与总耗时。官网列出投机解码、EAGLE、Medusa和DSpark等资源；阅读时为每种方法分别标注训练需求、附加参数、精度保证和适用场景，再与自己的服务条件对应。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么接受率很高仍不保证端到端加速？",
+      "严格保持输出分布需要哪些额外机制？"
+    ],
+    "practice": "若服务框架支持投机解码，比较关闭与开启两种配置，固定输出任务，记录接受率、延迟、吞吐和显存；否则画出候选验证流程。",
+    "terms": [
+      {
+        "en": "Speculative decoding",
+        "zh": "投机解码",
+        "description": "先生成多个候选token，再由目标模型验证以减少串行生成步骤。"
+      },
+      {
+        "en": "Draft model",
+        "zh": "草稿模型",
+        "description": "用于低成本提出候选token的模型。"
+      },
+      {
+        "en": "Acceptance rate",
+        "zh": "接受率",
+        "description": "候选token中被验证机制接纳的比例，口径应明确。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "课程讲义 · slide",
+        "url": "https://cs2680.com/slides/12_llm_serving_spec_decoding.pdf",
+        "type": "slides"
+      },
+      {
+        "label": "speculative decoding",
+        "url": "https://arxiv.org/abs/2211.17192",
+        "type": "reading"
+      },
+      {
+        "label": "EAGLE",
+        "url": "https://arxiv.org/abs/2401.15077",
+        "type": "reading"
+      },
+      {
+        "label": "Medusa",
+        "url": "https://arxiv.org/abs/2401.10774",
+        "type": "reading"
+      },
+      {
+        "label": "DSpark",
+        "url": "https://arxiv.org/abs/2607.05147",
+        "type": "reading"
+      },
+      {
+        "label": "官网扩展阅读",
+        "url": "https://cs2680.com/readings/nov-11.html",
+        "type": "reading"
+      },
+      {
+        "label": "Assignment 5",
+        "url": "https://cs2680.com/assignments/index.html#assignment-5",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-20",
+    "date": "2026-11-16",
+    "week": 12,
+    "part": 2,
+    "title": "高效推理：KV 缓存优化与模型架构",
+    "originalTitle": "Efficient LLM serving: KV-cache optimization and model architectures",
+    "speaker": "Students",
+    "kind": "sharing",
+    "summary": "围绕缓存容量和带宽研究模型结构、缓存组织与序列长度之间的关系。",
+    "objectives": [
+      "估算KV缓存随长度和并发的增长",
+      "比较缓存优化与架构改变的作用",
+      "区分内存节省和实际延迟收益"
+    ],
+    "sections": [
+      {
+        "title": "先计算缓存有多大",
+        "paragraphs": [
+          "KV缓存通常随层数、序列长度、并发序列数、KV头数量和每个元素的字节数增长。对标准注意力实现做粗略估算时，可把每层每token的键和值元素数相加，再乘层数与总token量。实际占用还包括分块、对齐与框架管理开销。",
+          "不同注意力结构会改变需要保存的状态。例如多个查询头共享较少KV头，可以减少缓存容量与读取量，但模型结构和训练方式也随之不同。不能仅在服务端随意删除缓存头，就期待原有模型保持相同行为。"
+        ]
+      },
+      {
+        "title": "从容量节省到服务收益",
+        "paragraphs": [
+          "更小的缓存可能允许更长上下文或更大并发，却不必然缩短单请求延迟。若实现增加了解压、重排或额外计算，收益取决于原本的瓶颈。缓存淘汰、压缩或量化还可能改变模型质量，因此评价需要包含完整任务。",
+          "本节官网由学生主持，课程表当前没有可见阅读或讲义链接。自学时可以先在同一模型上改变上下文长度和并发，比较理论估算与实测显存，再阅读所用框架的缓存说明。这里的概念与练习是补充导读，不代表课程已提供某一篇特定论文。"
+        ]
+      }
+    ],
+    "questions": [
+      "KV缓存容量随输入长度翻倍时一定也翻倍吗，哪些实现细节会影响测量？",
+      "减少KV头与压缩已有缓存，在系统层面的区别是什么？"
+    ],
+    "practice": "选一个模型，根据配置估算每token缓存字节数，再测量不同输入长度下的显存增量，解释估算与实测差异。",
+    "terms": [
+      {
+        "en": "GQA",
+        "zh": "分组查询注意力",
+        "description": "让一组查询头共享键和值头，以减少相关状态与开销的结构。"
+      },
+      {
+        "en": "Cache eviction",
+        "zh": "缓存淘汰",
+        "description": "容量不足时移除部分缓存状态的策略。"
+      },
+      {
+        "en": "Memory footprint",
+        "zh": "内存占用",
+        "description": "程序或数据结构在运行时实际占据的存储空间。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "官网课程表（本节未列出公开讲义）",
+        "url": "https://cs2680.com/#schedule",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-21",
+    "date": "2026-11-18",
+    "week": 12,
+    "part": 2,
+    "title": "学生分享 III：展示你的推理服务引擎",
+    "originalTitle": "Student sharing III: Showcase your serving engine (Assignment 4)",
+    "speaker": "Students",
+    "kind": "sharing",
+    "summary": "围绕作业四的模型服务，讲清系统配置、性能瓶颈与优化证据。",
+    "objectives": [
+      "展示可复现的服务启动配置",
+      "解释任务级性能瓶颈",
+      "报告优化效果与资源限制"
+    ],
+    "sections": [
+      {
+        "title": "从硬件与配置讲起",
+        "paragraphs": [
+          "展示服务时记录GPU、模型标识、数值精度、框架版本、上下文与并发限制。给出一条可重跑的请求，说明从客户端到模型返回的完整链路。官网分享讲义带有 protected 标记，本页仅链接原资源。"
+        ]
+      },
+      {
+        "title": "用系统指标解释任务表现",
+        "paragraphs": [
+          "把成功率与端到端时间放在一起，再用排队、首token时间、后续token间隔和显存解释差异。若某配置生成更快但任务更容易失败，继续检查模型输出、工具协议与预算，而不能只宣布服务引擎已经优化成功。"
+        ]
+      }
+    ],
+    "questions": [
+      "你的测量包括服务启动时间和模型加载吗？",
+      "智能体慢，是模型生成慢还是工具与调度慢？"
+    ],
+    "practice": "准备一份服务配置快照和三类任务的运行报告，用一条完整轨迹支持对主要瓶颈的判断。",
+    "terms": [
+      {
+        "en": "Serving engine",
+        "zh": "推理服务引擎",
+        "description": "负责模型加载、请求调度、批处理与生成执行的系统。"
+      },
+      {
+        "en": "TTFT",
+        "zh": "首token时间",
+        "description": "从请求提交到收到第一个输出token的时间。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "受限讲义（官网原链接）",
+        "url": "https://cs2680.com/slides/assignment4_sharing_protected.pdf",
+        "type": "slides"
+      }
+    ]
+  },
+  {
+    "id": "lesson-22",
+    "date": "2026-11-23",
+    "week": 13,
+    "part": 2,
+    "title": "高效推理：剪枝与量化",
+    "originalTitle": "Efficient LLM serving: pruning and quantization",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "理解减少参数或降低精度怎样节省资源，以及为什么模型更小未必运行更快。",
+    "objectives": [
+      "区分结构化剪枝与非结构化剪枝",
+      "说明权重量化和缓存量化的差异",
+      "同时验证质量、显存与速度"
+    ],
+    "sections": [
+      {
+        "title": "压缩改变了什么",
+        "paragraphs": [
+          "剪枝通过移除部分权重或结构减少模型表示。非结构化剪枝会产生稀疏权重，但只有硬件与内核能有效利用这种稀疏性时，才可能获得实际加速；结构化剪枝直接改变通道、头或层等结构，也需要考虑模型质量和实现兼容性。",
+          "量化把数值表示换成更低精度的格式，可以降低权重、激活或KV缓存的存储与搬运量。它通常需要尺度等辅助信息，也可能引入反量化和额外计算。权重量化不等于所有运行状态都已低精度，因此应分别核算权重与缓存。"
+        ]
+      },
+      {
+        "title": "不要只比较文件大小",
+        "paragraphs": [
+          "实际性能受所用内核、硬件支持、批次、序列长度和数据布局影响。某种低比特模型文件更小，却可能因缺少高效实现而更慢。评价时应比较模型加载、峰值显存、推理延迟、吞吐与任务质量，避免只选择有利指标。",
+          "本节官网没有可见讲义或阅读链接。自学可选择框架已有的两种精度配置，固定模型来源与任务后比较。如果量化后工具调用格式变差，任务成功率可能下降，即使困惑度变化很小。把代表性的智能体任务纳入测试，才能判断压缩是否适合这门课的完整系统。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么稀疏权重不一定带来推理加速？",
+      "低比特量化省下的存储会被哪些辅助开销部分抵消？"
+    ],
+    "practice": "在同一硬件上比较可用的全精度或半精度基线与一种量化配置，记录文件大小、峰值显存、速度和工具调用任务成功率。",
+    "terms": [
+      {
+        "en": "Quantization",
+        "zh": "量化",
+        "description": "用较低精度数值表示权重、激活或缓存的方法。"
+      },
+      {
+        "en": "Structured pruning",
+        "zh": "结构化剪枝",
+        "description": "移除完整通道、头或层等规则结构的压缩方式。"
+      },
+      {
+        "en": "Calibration",
+        "zh": "校准",
+        "description": "利用代表性数据确定量化尺度等参数的过程。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "Assignment 5",
+        "url": "https://cs2680.com/assignments/index.html#assignment-5",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-23",
+    "date": "2026-11-30",
+    "week": 14,
+    "part": 2,
+    "title": "高效 Agent 系统：调度与前缀缓存",
+    "originalTitle": "Efficient agentic systems: scheduling and prefix caching",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "把多轮智能体请求作为相关联的工作负载，研究调度和前缀复用怎样改变总任务时间。",
+    "objectives": [
+      "识别智能体请求之间的依赖与共享前缀",
+      "说明前缀缓存的复用条件与成本",
+      "比较请求级和任务级调度目标"
+    ],
+    "sections": [
+      {
+        "title": "相关请求带来新的机会",
+        "paragraphs": [
+          "同一智能体任务的多次模型调用往往共享系统说明、工具定义和历史前缀。若服务实现能够识别完全匹配且计算条件一致的前缀，可以复用已有KV状态，减少重复prefill。前缀中的微小变化、不同模板或不同模型设置都可能影响命中。",
+          "缓存本身占据显存，还需要查找、维护与淘汰。保留一个大前缀也许能加速未来请求，却会减少当前可用的活动序列空间。因此缓存命中率只是中间指标，更重要的是节省了多少实际计算，以及是否改善完整任务的时间和成本。"
+        ]
+      },
+      {
+        "title": "调度目标决定谁先得到资源",
+        "paragraphs": [
+          "请求级调度只看当前排队的一次调用，任务级调度还要考虑后续步骤、工具等待和完成进度。优先处理一个短请求可能改善平均请求延迟，却未必让更多完整任务尽早结束。公平性、尾延迟和缓存局部性也可能互相冲突。",
+          "本节课程表没有可见资源链接。自学可以构造共享固定前缀的多轮请求，与前缀经常变化的请求对比，记录prefill时间、缓存占用和任务总耗时。再改变到达顺序，观察更好的局部复用是否造成其他任务等待。这里不假定所有服务框架都支持相同缓存策略。"
+        ]
+      }
+    ],
+    "questions": [
+      "缓存命中率提高时，为什么总吞吐仍可能降低？",
+      "优先完成快结束的任务，会对公平性产生什么影响？"
+    ],
+    "practice": "构造两组相同数量的请求，一组共享长前缀，一组改变前缀，比较服务支持的缓存开启与关闭配置，并记录任务级收益。",
+    "terms": [
+      {
+        "en": "Prefix caching",
+        "zh": "前缀缓存",
+        "description": "复用相同输入前缀已计算的模型状态以减少重复工作。"
+      },
+      {
+        "en": "Locality",
+        "zh": "局部性",
+        "description": "一段时间内反复访问相同或相近数据的性质。"
+      },
+      {
+        "en": "Task-aware scheduling",
+        "zh": "任务感知调度",
+        "description": "在分配资源时考虑请求所属任务及其依赖的策略。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "官网课程表（本节未列出公开讲义）",
+        "url": "https://cs2680.com/#schedule",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-24",
+    "date": "2026-12-02",
+    "week": 14,
+    "part": 2,
+    "title": "高效 Agent 系统：路由与负载均衡",
+    "originalTitle": "Efficient agentic systems: routing and load balancing",
+    "speaker": "Juncheng Yang",
+    "kind": "lecture",
+    "summary": "研究请求如何分配给模型或服务实例，在排队、缓存、能力和费用之间作出选择。",
+    "objectives": [
+      "区分实例路由与模型选择",
+      "分析负载均衡和缓存局部性的冲突",
+      "用尾延迟和任务成功率评估路由策略"
+    ],
+    "sections": [
+      {
+        "title": "路由有不同层次",
+        "paragraphs": [
+          "实例路由决定同一种模型的请求交给哪个服务副本，模型路由则可能在不同能力和费用的模型之间选择。前者主要涉及负载、缓存和硬件状态，后者还会改变输出质量。把两者混在一起，很难解释性能变化究竟来自排队减少还是模型更换。",
+          "简单轮询容易实现，但不关注请求长度和队列中剩余工作；按最短队列选择也可能忽略一个长请求的成本。真实请求有不同输入、输出和缓存命中情况，路由器的估计误差也会影响策略效果。"
+        ]
+      },
+      {
+        "title": "均衡与复用需要共同考虑",
+        "paragraphs": [
+          "把相似前缀送到同一实例可以提高缓存复用，却可能让该实例变成热点。把请求分散到空闲实例有利于均衡，却可能增加重复prefill。迁移状态还会消耗网络与时间，不能把“换一个实例”当作零成本动作。",
+          "自学可从两个服务副本或一个离散模拟器开始，对比轮询、最短队列与前缀亲和策略。固定请求到达序列，记录平均和P95延迟、吞吐、缓存收益以及任务成功。官网该节当前没有可见讲义与阅读；本页的模拟练习是自行补充的学习路径。"
+        ]
+      }
+    ],
+    "questions": [
+      "为什么最短队列不一定等于最短等待时间？",
+      "前缀亲和策略如何避免把热门前缀变成热点？"
+    ],
+    "practice": "用固定到达序列模拟两个实例，加入不同请求长度和共享前缀，对比三种路由策略的平均延迟、P95延迟和负载分布。",
+    "terms": [
+      {
+        "en": "Routing",
+        "zh": "路由",
+        "description": "依据规则把请求分配给模型、实例或执行位置。"
+      },
+      {
+        "en": "Load balancing",
+        "zh": "负载均衡",
+        "description": "在多个执行资源间分配工作以避免局部拥塞。"
+      },
+      {
+        "en": "Tail latency",
+        "zh": "尾延迟",
+        "description": "延迟分布高分位的表现，例如P95或P99。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "官网课程表（本节未列出公开讲义）",
+        "url": "https://cs2680.com/#schedule",
+        "type": "course"
+      }
+    ]
+  },
+  {
+    "id": "lesson-25",
+    "date": "2026-12-07",
+    "week": 14,
+    "part": 2,
+    "title": "期末项目：海报与现场演示",
+    "originalTitle": "Final project poster and demo",
+    "speaker": "Students",
+    "kind": "project",
+    "summary": "用一个明确问题、一套可运行系统和一组可靠测量展示你的最终成果。",
+    "objectives": [
+      "用一句话说清项目主张",
+      "用基线和实验支持主要结论",
+      "准备可重复的演示与结果材料"
+    ],
+    "sections": [
+      {
+        "title": "让观众迅速理解你的工作",
+        "paragraphs": [
+          "海报可以围绕问题、已有方案、系统设计和主要结果展开。先让观众看懂你解决了什么，再用一张关键图或表支持主张。官网课程表列出海报活动在2026年12月7日举行，地点SEC 1.402，时间9:00至13:00；请以项目原页的最新安排为准。"
+        ]
+      },
+      {
+        "title": "把演示与证据一起准备",
+        "paragraphs": [
+          "现场演示适合说明行为，完整实验适合支持结论。准备固定输入、可重跑配置、基线结果和主要失败案例，并清楚区分产品贡献与研究贡献。对自学者而言，可以把这一步改为录制演示与撰写复盘，保留代码和实验数据。"
+        ]
+      }
+    ],
+    "questions": [
+      "如果演示成功，观众还需要什么证据才能相信你的主张？",
+      "你的结果在哪些任务或条件下不再成立？"
+    ],
+    "practice": "制作一页海报并准备两分钟演示，邀请他人复述问题与结论；根据误解修改表达，并附上复现实验说明。",
+    "terms": [
+      {
+        "en": "Poster",
+        "zh": "学术海报",
+        "description": "以紧凑图文展示问题、方法、实验与结论的材料。"
+      },
+      {
+        "en": "Reproducibility",
+        "zh": "可复现性",
+        "description": "依据记录的代码、数据和配置重新获得相近结果的能力。"
+      }
+    ],
+    "resources": [
+      {
+        "label": "官网课程表（本节未列出公开讲义）",
+        "url": "https://cs2680.com/#schedule",
+        "type": "course"
+      }
+    ]
+  }
+]
